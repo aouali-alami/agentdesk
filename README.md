@@ -9,8 +9,6 @@
 ![Gemini](https://img.shields.io/badge/Gemini-supported-4285F4?logo=google&logoColor=white)
 
 
-<!-- Replace with your recording -->
-![AgentDesk demo](./docs/demo.gif)
 
 ---
 
