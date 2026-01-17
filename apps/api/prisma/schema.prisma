@@ -1,0 +1,212 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  USER
+  ADMIN
+}
+
+model User {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  name         String
+  passwordHash String
+  role         Role     @default(USER)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  tickets       Ticket[]
+  conversations Conversation[]
+  runs          AgentRun[]
+}
+
+// --- Demo shop domain -------------------------------------------------------
+
+enum OrderStatus {
+  UNPAID
+  PAID
+  SHIPPED
+  DELIVERED
+  REFUNDED
+  CANCELLED
+}
+
+enum TicketStatus {
+  OPEN
+  IN_PROGRESS
+  RESOLVED
+  CLOSED
+}
+
+enum TicketPriority {
+  LOW
+  MEDIUM
+  HIGH
+  URGENT
+}
+
+model Customer {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  name      String
+  country   String
+  createdAt DateTime @default(now())
+
+  orders Order[]
+}
+
+model Order {
+  /// Human-friendly reference, e.g. "A-1042"
+  id         String      @id
+  customerId String
+  status     OrderStatus
+  totalCents Int
+  currency   String      @default("EUR")
+  placedAt   DateTime
+
+  customer Customer    @relation(fields: [customerId], references: [id])
+  items    OrderItem[]
+  tickets  Ticket[]
+
+  @@index([status, placedAt])
+  @@index([customerId])
+}
+
+model OrderItem {
+  id             String @id @default(cuid())
+  orderId        String
+  sku            String
+  name           String
+  quantity       Int
+  unitPriceCents Int
+
+  order Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
+}
+
+model Ticket {
+  id          Int            @id @default(autoincrement())
+  orderId     String?
+  subject     String
+  description String?
+  status      TicketStatus   @default(OPEN)
+  priority    TicketPriority @default(MEDIUM)
+  createdById String
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
+
+  order     Order? @relation(fields: [orderId], references: [id])
+  createdBy User   @relation(fields: [createdById], references: [id])
+
+  @@index([status])
+}
+
+// --- Conversations ------------------------------------------------------------
+
+enum MessageRole {
+  USER
+  ASSISTANT
+  TOOL
+}
+
+enum ToolCallStatus {
+  /// Waiting for the user to approve or decline in the UI
+  PENDING
+  SUCCESS
+  ERROR
+  DECLINED
+}
+
+model Conversation {
+  id        String   @id @default(cuid())
+  userId    String
+  title     String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user     User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  messages Message[]
+
+  @@index([userId, updatedAt])
+}
+
+model Message {
+  id             String      @id @default(cuid())
+  /// Insertion order; createdAt can tie for rows written in the same transaction
+  seq            Int         @default(autoincrement())
+  conversationId String
+  role           MessageRole
+  /// Text for USER / ASSISTANT messages
+  content        String?
+  /// Tool calls requested by an ASSISTANT message: [{ id, name, arguments }]
+  toolCalls      Json?
+
+  // TOOL messages: one row per tool call, updated in place once it resolves
+  toolCallId String?
+  toolName   String?
+  toolArgs   Json?
+  toolResult Json?
+  toolStatus ToolCallStatus?
+
+  createdAt DateTime @default(now())
+
+  conversation Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+
+  @@index([conversationId, seq])
+}
+
+// --- Observability --------------------------------------------------------------
+
+enum RunStatus {
+  RUNNING
+  COMPLETED
+  AWAITING_CONFIRMATION
+  MAX_STEPS
+  FAILED
+  ABORTED
+}
+
+/// One request handled by the agent (a chat message or a confirmation)
+model AgentRun {
+  id             String    @id @default(cuid())
+  userId         String
+  /// Not a relation on purpose: runs are kept for accounting when a conversation is deleted
+  conversationId String
+  trigger        String
+  input          String
+  provider       String
+  model          String
+  status         RunStatus @default(RUNNING)
+  inputTokens    Int       @default(0)
+  outputTokens   Int       @default(0)
+  costUsd        Float?
+  latencyMs      Int?
+  error          String?
+  createdAt      DateTime  @default(now())
+  finishedAt     DateTime?
+
+  user      User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  toolCalls ToolInvocation[]
+
+  @@index([createdAt])
+  @@index([userId, createdAt])
+}
+
+model ToolInvocation {
+  id         String         @id @default(cuid())
+  runId      String
+  toolCallId String
+  name       String
+  status     ToolCallStatus
+  latencyMs  Int?
+  createdAt  DateTime       @default(now())
+
+  run AgentRun @relation(fields: [runId], references: [id], onDelete: Cascade)
+
+  @@index([name])
+}
