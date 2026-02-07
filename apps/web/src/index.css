@@ -1,0 +1,38 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  body {
+    @apply bg-slate-50 font-sans text-slate-900 antialiased;
+  }
+}
+
+/* Minimal typography for assistant markdown, without pulling in @tailwindcss/typography. */
+@layer components {
+  .prose-chat > * + * {
+    @apply mt-3;
+  }
+  .prose-chat > :first-child {
+    @apply inline;
+  }
+  .prose-chat ul {
+    @apply list-disc space-y-1 pl-5;
+  }
+  .prose-chat ol {
+    @apply list-decimal space-y-1 pl-5;
+  }
+  .prose-chat strong {
+    @apply font-semibold text-slate-900;
+  }
+  .prose-chat code {
+    @apply rounded bg-slate-100 px-1 py-0.5 font-mono text-[0.8em];
+  }
+  .prose-chat table {
+    @apply w-full border-collapse text-left text-xs;
+  }
+  .prose-chat th,
+  .prose-chat td {
+    @apply border border-slate-200 px-2 py-1;
+  }
+}
