@@ -8,7 +8,11 @@
 ![OpenAI](https://img.shields.io/badge/OpenAI-tool%20calling-412991?logo=openai&logoColor=white)
 ![Gemini](https://img.shields.io/badge/Gemini-supported-4285F4?logo=google&logoColor=white)
 
+<p align="center">
+  <img src="docs/demo.gif" alt="AgentDesk demo: the agent calls search_orders, asks for approval before create_ticket, then answers" width="800">
+</p>
 
+<p align="center"><a href="docs/demo.mp4">Watch in full quality (MP4)</a></p>
 
 ---
 
